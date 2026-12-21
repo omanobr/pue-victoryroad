@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
-"""Publishes here the current PK Builder PS5 as PUE-<version>-PS5.zip (PUE: P- Ultimate Evolved).
+"""Publishes here the current PK Builder PS5 as PUE-<version>-PS5.zip (PUE: P- Ultimate Evolved), and with it the
+ready title without the game, PUE-<version>-PS5.ffpfsc (its launcher downloads the game on the first start).
 
 The builds are made in the PS5 project's own (private) repository. This takes its newest release, checks that the
 zip carries nothing of the game, gives it its public name and makes a release here, so the Latest release always
@@ -23,6 +24,9 @@ PUBLIC = "omanobr/pba-victoryroad"
 CONSOLES = {  # public suffix: where the builds come from and the name of the PK Builder zip there
     "PS5": ("PS5", "omanobr/victoryroad-pba-ps5", re.compile(r"^PK-Builder-PS5-(?P<v>\d+(?:\.\d+)+)\.zip$")),
 }
+# The ready title without the game, next to the zip in the same release there: the engine, its launcher and the PS5
+# fixes for the current game version (made on a PC with the game); the launcher downloads the game itself.
+IMAGE = re.compile(r"^PUE-PS5-Titulo-(?P<v>\d+(?:\.\d+)+)\.ffpfsc$")
 GAME = "PUE"  # the public name of the zips (PUE-<version>-PS5.zip); no trademark in public text
 # Never published, inside a zip (under its top folder): notes about the game, diffs over its code, test drivers.
 NOT_PUBLIC = ("pipeline/game_patches/", "pipeline/bench/", "CLAUDE.md", "docs/DESCOBERTAS")
@@ -53,7 +57,9 @@ def builds(repo: str, pattern: re.Pattern) -> tuple[list[dict], dict | None]:
         asset = next((a["name"] for a in rel["assets"] if pattern.match(a["name"])), None)
         if not asset:
             continue  # engine/runtime pre-releases have other assets
-        b = {"version": pattern.match(asset)["v"], "tag": rel["tag_name"], "asset": asset, "notes": rel["body"] or ""}
+        image = next((a["name"] for a in rel["assets"] if IMAGE.match(a["name"])), None)
+        b = {"version": pattern.match(asset)["v"], "tag": rel["tag_name"], "asset": asset, "image": image,
+             "notes": rel["body"] or ""}
         if rel["prerelease"]:
             if not normals and test is None:
                 test = b
@@ -90,8 +96,9 @@ def section(key: str, normals: list[dict], before: str | None) -> str:
         f"### {b['version']}\n\n{public_notes(b['notes'])}" for b in new)
 
 
-def fetch(key: str, b: dict, folder: Path) -> Path | None:
-    """The build's zip under its public name, or None when it carries something that is not public."""
+def fetch(key: str, b: dict, folder: Path) -> list[Path]:
+    """The build's zip (and title image) under their public names; none when the zip carries something that is not
+    public."""
     _, repo, _ = CONSOLES[key]
     gh("release", "download", b["tag"], "--repo", repo, "--pattern", b["asset"], "--dir", str(folder), "--clobber")
     src = folder / b["asset"]
@@ -101,10 +108,16 @@ def fetch(key: str, b: dict, folder: Path) -> Path | None:
     if bad:
         print(f"  {key} {b['version']}: NÃO publicado, o zip traz {len(bad)} arquivo(s) que não são públicos "
               f"(ex.: {bad[0]})")
-        return None
+        return []
     out = folder / f"{GAME}-{b['version']}-{key}.zip"
     src.replace(out)
-    return out
+    files = [out]
+    if b.get("image"):
+        gh("release", "download", b["tag"], "--repo", repo, "--pattern", b["image"], "--dir", str(folder), "--clobber")
+        img = folder / f"{GAME}-{b['version']}-{key}.ffpfsc"
+        (folder / b["image"]).replace(img)
+        files.append(img)
+    return files
 
 
 def main() -> int:
@@ -131,17 +144,18 @@ def main() -> int:
             tag = "_".join(f"{k.lower()}-{normal[k]['version']}" for k in files)
             if files and tag not in have:
                 title = " · ".join(f"{CONSOLES[k][0]} {normal[k]['version']}" for k in files)
-                notes = "O PK Builder PS5 atual. O tutorial está no README.\n\n" + "\n\n".join(
+                notes = ("O PK Builder PS5 atual e o título pronto (`.ffpfsc`, sem o jogo: o launcher baixa na primeira "
+                         "abertura). O tutorial está no README.\n\n") + "\n\n".join(
                     section(k, found[k][0], before.get(k.lower())) for k in files)
                 notes += ("\n\nO arquivo não traz o jogo: baixe-o para Windows pelo PUE Launcher do Lyran "
                           "(servidor do jogo no Discord: https://discord.gg/NAy8W3H33W).")
                 notes += "\n\n🤖 Generated with [Claude Code](https://claude.com/claude-code)"
-                print(f"publicando {tag}: {', '.join(f.name for f in files.values())}")
+                print(f"publicando {tag}: {', '.join(f.name for fs in files.values() for f in fs)}")
                 if DRY:
                     print("---- notas ----\n" + notes + "\n---------------")
                 else:
                     (folder / "notes.md").write_text(notes, encoding="utf-8")
-                    gh("release", "create", tag, *map(str, files.values()), "--repo", PUBLIC, "--title", title,
+                    gh("release", "create", tag, *(str(f) for fs in files.values() for f in fs), "--repo", PUBLIC, "--title", title,
                        "--notes-file", str(folder / "notes.md"), "--latest", public=True)
         # Test builds: a pre-release each, not Latest.
         for key, (_, test) in found.items():
@@ -150,14 +164,14 @@ def main() -> int:
             ttag = f"{key.lower()}-{test['version']}-teste"
             if ttag in have:
                 continue
-            f = fetch(key, test, folder)
-            if f:
-                print(f"publicando {ttag} (teste): {f.name}")
+            fs = fetch(key, test, folder)
+            if fs:
+                print(f"publicando {ttag} (teste): {', '.join(f.name for f in fs)}")
                 if not DRY:
                     (folder / "notes.md").write_text(
                         f"Versão de teste do {CONSOLES[key][0]}. A versão normal é a da release Latest.\n\n"
                         + public_notes(test["notes"]), encoding="utf-8")
-                    gh("release", "create", ttag, str(f), "--repo", PUBLIC, "--title",
+                    gh("release", "create", ttag, *map(str, fs), "--repo", PUBLIC, "--title",
                        f"{CONSOLES[key][0]} {test['version']} (teste)", "--notes-file", str(folder / "notes.md"),
                        "--prerelease", "--latest=false", public=True)
     print("pronto")

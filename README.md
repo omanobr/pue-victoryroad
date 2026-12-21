@@ -4,19 +4,20 @@ O **PUE** (P- Ultimate Evolved), jogo de fã do **Lyran** feito em Godot 4.7 sob
 The Daigan, rodando num **PS5 desbloqueado**. Aqui fica o programa pronto, o **PK Builder PS5**, que pega a sua cópia
 do jogo para Windows e gera o título do PS5. Projeto pessoal, sem fins lucrativos.
 
-> **Nenhum arquivo daqui traz o jogo nem o código dele.** O jogo você baixa pelo launcher do Lyran.
+> **Nenhum arquivo daqui traz o jogo.** Ele vem do servidor do Lyran: pelo launcher do PC ou pelo launcher do próprio título no PS5.
 
 ## Download
 
-Em **[Releases](https://github.com/omanobr/pba-victoryroad/releases/latest)** a versão mais recente traz sempre o
-PK Builder PS5 atual:
+Em **[Releases](https://github.com/omanobr/pba-victoryroad/releases/latest)** a versão mais recente traz dois
+arquivos separados; baixe **um** deles:
 
-| Arquivo | Console | Precisa de |
+| Arquivo | O que é | Precisa de |
 |---|---|---|
-| `PUE-<versão>-PS5.zip` | PS5 | kstuff (ou etaHEN), ShadowMountPlus e um servidor FTP (ou pendrive) |
+| `PUE-<versão>-PS5.ffpfsc` | **o título pronto, sem o jogo** (o mais fácil): o launcher baixa o jogo no próprio PS5 | kstuff (ou etaHEN), ShadowMountPlus e um jeito de copiar o arquivo (FTP ou pendrive) |
+| `PUE-<versão>-PS5.zip` | o **PK Builder PS5**, para Windows: gera o título a partir da sua cópia do jogo | o mesmo, mais o jogo **para Windows** |
 
-Roda no **Windows** e usa o jogo **para Windows**. Versões de teste aparecem como *pre-release*; a versão normal é a
-marcada como *Latest*.
+Os dois dão o mesmo título no PS5 (PPSA16261): use um só. Versões de teste aparecem como *pre-release*; a versão
+normal é a marcada como *Latest*.
 
 ## O jogo
 
@@ -28,6 +29,18 @@ projeto só faz a versão de Windows rodar no PS5. Os nomes e as marcas do jogo 
 o jogo de fã nem este projeto são oficiais.
 
 ## Tutorial
+
+### Pela imagem pronta (`.ffpfsc`)
+
+1. Baixe o `PUE-<versão>-PS5.ffpfsc` e copie para `/data/homebrew/` no PS5 (FTP na porta 2121 ou pendrive).
+2. O ShadowMountPlus põe o título na tela inicial. Abra: o launcher mostra **PRIMEIRA INSTALAÇÃO**. Aperte
+   **BAIXAR**: o jogo (~1,1 GB) vem do servidor do Lyran e fica em `/data/GodotPS5/pue/`.
+3. No fim, aperte **JOGAR**. Das próximas vezes o launcher só confere se há versão nova.
+
+Para trocar por uma imagem mais nova: feche o título, **apague a imagem antiga** e só então copie a nova (sobrescrever
+uma imagem montada corrompe o título). O jogo baixado e os saves ficam.
+
+### Pelo PK Builder (com a sua cópia do jogo)
 
 **Você precisa de:** um PS5 desbloqueado com kstuff (ou etaHEN) e o **ShadowMountPlus**; um servidor FTP no PS5 na
 porta 2121 (o ftpsrv, por exemplo) ou um pendrive; o jogo **para Windows**, baixado pelo PUE Launcher.
