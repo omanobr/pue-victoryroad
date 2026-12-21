@@ -1,4 +1,4 @@
-# pba-victoryroad
+# pue-victoryroad
 
 O **PUE** (P- Ultimate Evolved), jogo de fã do **Lyran** feito em Godot 4.7 sobre o PBA (P- Battle Advanced) de
 The Daigan, rodando num **PS5 desbloqueado**. Aqui fica o programa pronto, o **PK Builder PS5**, que pega a sua cópia
@@ -8,7 +8,7 @@ do jogo para Windows e gera o título do PS5. Projeto pessoal, sem fins lucrativ
 
 ## Download
 
-Em **[Releases](https://github.com/omanobr/pba-victoryroad/releases/latest)** a versão mais recente traz dois
+Em **[Releases](https://github.com/omanobr/pue-victoryroad/releases/latest)** a versão mais recente traz dois
 arquivos separados; baixe **um** deles:
 
 | Arquivo | O que é | Precisa de |

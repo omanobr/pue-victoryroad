@@ -20,7 +20,7 @@ import tempfile
 import zipfile
 from pathlib import Path
 
-PUBLIC = "omanobr/pba-victoryroad"
+PUBLIC = "omanobr/pue-victoryroad"
 CONSOLES = {  # public suffix: where the builds come from and the name of the PK Builder zip there
     "PS5": ("PS5", "omanobr/victoryroad-pba-ps5", re.compile(r"^PK-Builder-PS5-(?P<v>\d+(?:\.\d+)+)\.zip$")),
 }
