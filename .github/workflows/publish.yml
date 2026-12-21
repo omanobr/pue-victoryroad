@@ -1,6 +1,6 @@
-# Publishes here the current PK Builder of each console (scripts/publish.py): every hour and by hand
+# Publishes here the current PK Builder PS5 (scripts/publish.py): every hour and by hand
 # (Actions > Publicar as builds > Run workflow). Needs the PBA_READ_TOKEN secret, a fine-grained token that
-# can read the two private repositories where the builds are made; without it the run does nothing.
+# can read the private repository where the builds are made; without it the run does nothing.
 name: Publicar as builds
 
 on:

@@ -1,11 +1,10 @@
 #!/usr/bin/env python3
-"""Publishes here the current PK Builder of each console: PBA-<version>-PS5.zip and PBA-<version>-NSW.zip.
+"""Publishes here the current PK Builder PS5 as PUE-<version>-PS5.zip (PUE: P- Ultimate Evolved).
 
-The builds are made in each console's own (private) repository. This takes the newest release of each, checks
-that its zip carries nothing of the game, gives it its public name and makes a release here with both, so the
-Latest release always has the current build of each console. A test build (a pre-release there, newer than the
-last normal one) becomes a pre-release here with only that console's zip. Nothing is published when nothing
-changed, so it can run every hour.
+The builds are made in the PS5 project's own (private) repository. This takes its newest release, checks that the
+zip carries nothing of the game, gives it its public name and makes a release here, so the Latest release always
+has the current build. A test build (a pre-release there, newer than the last normal one) becomes a pre-release here.
+Nothing is published when nothing changed, so it can run every hour. (The Switch build is no longer published here.)
 
 Runs in the "Publicar as builds" workflow (.github/workflows/publish.yml) with the PBA_READ_TOKEN secret (reads
 the private repositories; the workflow's own token writes the releases here), or on a PC where gh is logged in:
@@ -23,8 +22,8 @@ from pathlib import Path
 PUBLIC = "omanobr/pba-victoryroad"
 CONSOLES = {  # public suffix: where the builds come from and the name of the PK Builder zip there
     "PS5": ("PS5", "omanobr/victoryroad-pba-ps5", re.compile(r"^PK-Builder-PS5-(?P<v>\d+(?:\.\d+)+)\.zip$")),
-    "NSW": ("Switch", "omanobr/victoryroad-pba", re.compile(r"^victoryroad-pba-v(?P<v>\d+(?:\.\d+)+)\.zip$")),
 }
+GAME = "PUE"  # the public name of the zips (PUE-<version>-PS5.zip); no trademark in public text
 # Never published, inside a zip (under its top folder): notes about the game, diffs over its code, test drivers.
 NOT_PUBLIC = ("pipeline/game_patches/", "pipeline/bench/", "CLAUDE.md", "docs/DESCOBERTAS")
 DRY = "--dry-run" in sys.argv
@@ -69,6 +68,7 @@ def public_notes(text: str) -> str:
     text = "\n".join(lines).strip()
     if text.startswith("#"):  # a title of its own: the section here already has one
         text = text.split("\n", 1)[1].strip() if "\n" in text else ""
+    text = re.sub(r"Pok[eé]mon Ultimate Evolved", "PUE", text)
     return re.sub(r"Pok[eé]mon Battle Advanced", "PBA", text) or "Veja o LEIA-ME dentro do zip."
 
 
@@ -102,7 +102,7 @@ def fetch(key: str, b: dict, folder: Path) -> Path | None:
         print(f"  {key} {b['version']}: NÃO publicado, o zip traz {len(bad)} arquivo(s) que não são públicos "
               f"(ex.: {bad[0]})")
         return None
-    out = folder / f"PBA-{b['version']}-{key}.zip"
+    out = folder / f"{GAME}-{b['version']}-{key}.zip"
     src.replace(out)
     return out
 
@@ -113,7 +113,7 @@ def main() -> int:
         return 0
     public = releases(PUBLIC, public=True)
     have = {r["tag_name"] for r in public}
-    # The versions the last normal public release has (its tag: "ps5-0.4.4_nsw-0.4.0").
+    # The versions the last normal public release has (its tag: "ps5-0.5.0").
     last = next((r["tag_name"] for r in public if not r["draft"] and not r["prerelease"]), "")
     before = dict(part.split("-", 1) for part in last.split("_") if "-" in part)
     found = {key: builds(repo, pat) for key, (_, repo, pat) in CONSOLES.items()}
@@ -131,9 +131,10 @@ def main() -> int:
             tag = "_".join(f"{k.lower()}-{normal[k]['version']}" for k in files)
             if files and tag not in have:
                 title = " · ".join(f"{CONSOLES[k][0]} {normal[k]['version']}" for k in files)
-                notes = "Os PK Builders atuais. Baixe o do seu console; o tutorial está no README.\n\n" + "\n\n".join(
+                notes = "O PK Builder PS5 atual. O tutorial está no README.\n\n" + "\n\n".join(
                     section(k, found[k][0], before.get(k.lower())) for k in files)
-                notes += "\n\nNenhum dos arquivos traz o jogo: baixe-o em https://thedaigan.itch.io/pba"
+                notes += ("\n\nO arquivo não traz o jogo: baixe-o para Windows pelo PUE Launcher do Lyran "
+                          "(servidor do jogo no Discord: https://discord.gg/NAy8W3H33W).")
                 notes += "\n\n🤖 Generated with [Claude Code](https://claude.com/claude-code)"
                 print(f"publicando {tag}: {', '.join(f.name for f in files.values())}")
                 if DRY:
