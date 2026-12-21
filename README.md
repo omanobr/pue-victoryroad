@@ -89,9 +89,11 @@ publicadas por `scripts/publish.py`.
 
 Este projeto só existe porque muita gente publicou o que fez. Obrigado a todos.
 
-**O jogo**
+**O jogo**: todos os créditos do jogo vão para o **Lyran**.
 - **PUE** (P- Ultimate Evolved), do **Lyran**, sobre o **[PBA](https://thedaigan.itch.io/pba)** (P- Battle
   Advanced), de **The Daigan** (Daigan Games).
+
+**Versão de PS5 e launcher**: By: **Liankael**.
 
 **Engine**
 | Projeto | De | Usado para |
