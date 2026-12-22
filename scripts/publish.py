@@ -1,10 +1,10 @@
 #!/usr/bin/env python3
-"""Publishes here the current PK Builder PS5 as PUE-<version>-PS5.zip (PUE: P- Ultimate Evolved), and with it the
-ready title without the game, PUE-<version>-PS5.ffpfsc (its launcher downloads the game on the first start).
+"""Publishes here the current PS5 title without the game, PUE-<version>-PS5.zip (PUE: P- Ultimate Evolved): a folder for
+/data/homebrew/ whose launcher downloads the game on the first start and keeps the game and the title up to date.
 
-The builds are made in the PS5 project's own (private) repository. This takes its newest release, checks that the
-zip carries nothing of the game, gives it its public name and makes a release here, so the Latest release always
-has the current build. A test build (a pre-release there, newer than the last normal one) becomes a pre-release here.
+The title is made in the PS5 project's own (private) repository. This takes its newest release, checks that the zip
+carries nothing of the game, gives it its public name and makes a release here, so the Latest release always has the
+current one. A test build (a pre-release there, newer than the last normal one) becomes a pre-release here.
 Nothing is published when nothing changed, so it can run every hour. (The Switch build is no longer published here.)
 
 Runs in the "Publicar as builds" workflow (.github/workflows/publish.yml) with the PBA_READ_TOKEN secret (reads
@@ -21,15 +21,12 @@ import zipfile
 from pathlib import Path
 
 PUBLIC = "omanobr/pue-victoryroad"
-CONSOLES = {  # public suffix: where the builds come from and the name of the PK Builder zip there
-    "PS5": ("PS5", "omanobr/victoryroad-pba-ps5", re.compile(r"^PK-Builder-PS5-(?P<v>\d+(?:\.\d+)+)\.zip$")),
+CONSOLES = {  # public suffix: where the titles come from and the name of the zip there (since 0.5.2)
+    "PS5": ("PS5", "omanobr/victoryroad-pba-ps5", re.compile(r"^PUE-PS5-Titulo-(?P<v>\d+(?:\.\d+)+)\.zip$")),
 }
-# The ready title without the game, next to the zip in the same release there: the engine, its launcher and the PS5
-# fixes for the current game version (made on a PC with the game); the launcher downloads the game itself.
-IMAGE = re.compile(r"^PUE-PS5-Titulo-(?P<v>\d+(?:\.\d+)+)\.ffpfsc$")
-GAME = "PUE"  # the public name of the zips (PUE-<version>-PS5.zip); no trademark in public text
-# Never published, inside a zip (under its top folder): notes about the game, diffs over its code, test drivers.
-NOT_PUBLIC = ("pipeline/game_patches/", "pipeline/bench/", "CLAUDE.md", "docs/DESCOBERTAS")
+GAME = "PUE"  # the public name of the files; no trademark in public text
+# Never published, inside a zip: the game, or its code outside the fix packs.
+NOT_PUBLIC = ("game.pck", ".gd", ".gdc")
 DRY = "--dry-run" in sys.argv
 
 
@@ -57,8 +54,7 @@ def builds(repo: str, pattern: re.Pattern) -> tuple[list[dict], dict | None]:
         asset = next((a["name"] for a in rel["assets"] if pattern.match(a["name"])), None)
         if not asset:
             continue  # engine/runtime pre-releases have other assets
-        image = next((a["name"] for a in rel["assets"] if IMAGE.match(a["name"])), None)
-        b = {"version": pattern.match(asset)["v"], "tag": rel["tag_name"], "asset": asset, "image": image,
+        b = {"version": pattern.match(asset)["v"], "tag": rel["tag_name"], "asset": asset,
              "notes": rel["body"] or ""}
         if rel["prerelease"]:
             if not normals and test is None:
@@ -75,7 +71,7 @@ def public_notes(text: str) -> str:
     if text.startswith("#"):  # a title of its own: the section here already has one
         text = text.split("\n", 1)[1].strip() if "\n" in text else ""
     text = re.sub(r"Pok[eé]mon Ultimate Evolved", "PUE", text)
-    return re.sub(r"Pok[eé]mon Battle Advanced", "PBA", text) or "Veja o LEIA-ME dentro do zip."
+    return re.sub(r"Pok[eé]mon Battle Advanced", "PBA", text) or "Veja o README."
 
 
 def section(key: str, normals: list[dict], before: str | None) -> str:
@@ -97,27 +93,18 @@ def section(key: str, normals: list[dict], before: str | None) -> str:
 
 
 def fetch(key: str, b: dict, folder: Path) -> list[Path]:
-    """The build's zip (and title image) under their public names; none when the zip carries something that is not
-    public."""
+    """The title's zip under its public name; none when it carries the game or has no engine."""
     _, repo, _ = CONSOLES[key]
     gh("release", "download", b["tag"], "--repo", repo, "--pattern", b["asset"], "--dir", str(folder), "--clobber")
     src = folder / b["asset"]
     names = zipfile.ZipFile(src).namelist()
-    inner = [n.split("/", 1)[1] if "/" in n else n for n in names]
-    bad = sorted({n for n in inner if n.startswith(NOT_PUBLIC)})
-    if bad:
-        print(f"  {key} {b['version']}: NÃO publicado, o zip traz {len(bad)} arquivo(s) que não são públicos "
-              f"(ex.: {bad[0]})")
+    bad = sorted(n for n in names if n.endswith(NOT_PUBLIC))
+    if bad or not any(n.endswith("/eboot.bin") for n in names):
+        print(f"  {key} {b['version']}: NÃO publicado, o zip traz o que não é público ou não traz a engine {bad[:1]}")
         return []
     out = folder / f"{GAME}-{b['version']}-{key}.zip"
     src.replace(out)
-    files = [out]
-    if b.get("image"):
-        gh("release", "download", b["tag"], "--repo", repo, "--pattern", b["image"], "--dir", str(folder), "--clobber")
-        img = folder / f"{GAME}-{b['version']}-{key}.ffpfsc"
-        (folder / b["image"]).replace(img)
-        files.append(img)
-    return files
+    return [out]
 
 
 def main() -> int:
@@ -144,10 +131,10 @@ def main() -> int:
             tag = "_".join(f"{k.lower()}-{normal[k]['version']}" for k in files)
             if files and tag not in have:
                 title = " · ".join(f"{CONSOLES[k][0]} {normal[k]['version']}" for k in files)
-                notes = ("O PK Builder PS5 atual e o título pronto (`.ffpfsc`, sem o jogo: o launcher baixa na primeira "
-                         "abertura). O tutorial está no README.\n\n") + "\n\n".join(
+                notes = ("O título pronto para PS5, sem o jogo: extraia o zip, copie a pasta para `/data/homebrew/` e abra. O "
+                         "launcher baixa o jogo na primeira abertura. O tutorial está no README.\n\n") + "\n\n".join(
                     section(k, found[k][0], before.get(k.lower())) for k in files)
-                notes += ("\n\nO arquivo não traz o jogo: baixe-o para Windows pelo PUE Launcher do Lyran "
+                notes += ("\n\nO arquivo não traz o jogo: ele vem do servidor do Lyran "
                           "(servidor do jogo no Discord: https://discord.gg/NAy8W3H33W).")
                 notes += "\n\n🤖 Generated with [Claude Code](https://claude.com/claude-code)"
                 print(f"publicando {tag}: {', '.join(f.name for fs in files.values() for f in fs)}")
